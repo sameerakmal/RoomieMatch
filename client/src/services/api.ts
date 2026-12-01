@@ -13,13 +13,16 @@ const normalizedBaseUrl = (rawApiUrl && !isVercelHost)
 
 export const api = axios.create({
   baseURL: normalizedBaseUrl,
-  timeout: 10000,
+  timeout: 30000,
   withCredentials: true,
   headers: { Accept: 'application/json', 'X-RoomieMatch-Request': 'web' },
 });
 export function apiError(error: unknown): { message: string; fields?: Record<string, string> } {
   if (axios.isAxiosError<ApiErrorBody>(error)) {
     if (error.response?.data?.error?.message) return error.response.data.error;
+    if (error.response?.status && [502, 503, 504].includes(error.response.status)) {
+      return { message: 'RoomieMatch is waking up. Please try again in a moment.' };
+    }
     if (!error.response) return { message: 'We couldn’t reach RoomieMatch. Check your connection and try again.' };
   }
   return { message: 'Something went wrong. Please try again.' };

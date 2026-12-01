@@ -5,6 +5,7 @@ import { api, apiError } from '../services/api';
 import { authService } from '../services/auth';
 import type { LoginInput, RegisterInput, User } from '../types';
 import { disconnectSocket } from '../services/socket';
+import { withTransientRetry } from '../utils/sessionRetry';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -16,7 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async (signal?: AbortSignal) => {
     const requestRevision = ++revision.current;
     try {
-      const currentUser = await authService.me(signal);
+      const currentUser = await withTransientRetry(activeSignal => authService.me(activeSignal), { signal });
       if (signal?.aborted || requestRevision !== revision.current) return;
       setUser(currentUser);
       setStatus('authenticated');
